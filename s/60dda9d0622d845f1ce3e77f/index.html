@@ -38,25 +38,21 @@ button:disabled{opacity:.5}
 <div class="kicker">ADDENDUM TO CLIENT SERVICES AGREEMENT VZ-C-2026-002</div>
 <h1>Payment Agreement</h1>
 <p class="sub">Kwacha Yield project &middot; 9 December 2026</p>
-<p id="t_intro">This page is between <b>Vector Zero</b> (represented by Frank Bwalya, Co-founder) and <b>Esther Banda</b> (the Client). It records the agreed total, what has been paid and when the last payment will be made. It forms part of the Agreement above; everything else in the Agreement stays as it is.</p>
+<p id="t_intro">This page is between <b>Vector Zero</b> (represented by Frank Bwalya, Co-founder) and <b>Esther Banda</b> (the Client). It records the agreed total, the K1,600 that has been paid and when the last payment, K500, will be made. It forms part of the Agreement above; everything else in the Agreement stays as it is.</p>
 <h2>1.&nbsp; Agreed total</h2>
 <p id="t_total">The total fee for the project is <b>K2,100</b> (two thousand one hundred kwacha). This replaces the K2,200 shown in the Agreement. If this page and the Agreement differ on the fee or on how it is paid, this page applies.</p>
 <h2>2.&nbsp; Payments</h2>
-<table><tr><th>Payment</th><th>Amount</th><th>Status</th></tr>
+<table id="t_tab"><tr><th>Payment</th><th>Amount</th><th>Status</th></tr>
 <tr><td><b>First payment</b></td><td>K800</td><td>Received (recorded in the progress report of 15 November 2026)</td></tr>
-<tr><td><b>This payment</b></td><td>K800</td><td>To be paid by the Client (date below)</td></tr>
+<tr><td><b>Second payment</b></td><td>K800</td><td>Received on 8 December 2026</td></tr>
 <tr><td><b>Final payment</b></td><td>K500</td><td>To be paid by the Client (date below)</td></tr>
-<tr><td><b>Total</b></td><td>K2,100</td><td>K800 + K800 + K500</td></tr></table>
+<tr><td><b>Total</b></td><td>K2,100</td><td>K1,600 received; K500 still to pay</td></tr></table>
 <p class="note">Vector Zero will send the payment details to the Client directly and will confirm each payment in writing when it is received.</p>
 <h2>3.&nbsp; When the final K500 is paid</h2>
 <p id="t_final">The Client chooses the date of the final payment, and Vector Zero asks that it is stated clearly so that it can be planned for. The final payment is due before the final handover of the project files, as in clause 3.3.3 of the Agreement. Nothing is handed over until the whole K2,100 has been paid and the completion form (Schedule 4) is signed. If the Client needs to move the date, she tells Vector Zero in writing before it falls due and the new date is agreed in writing.</p>
 
 <form id="f" class="formonly noprint" autocomplete="off">
 <h2>4.&nbsp; Fill in and sign</h2>
-<label for="d1">Date you will pay this K800</label>
-<input id="d1" type="date">
-<label for="ref">Mobile money reference for this payment (if you have it)</label>
-<input id="ref" type="text" maxlength="80" placeholder="Optional">
 <label for="d2">Date you will pay the final K500 <span style="font-weight:400">(required)</span></label>
 <input id="d2" type="date" required>
 <p class="hint">Choose a date before the final handover.</p>
@@ -84,7 +80,7 @@ var URL="https://goujuhhtjncfnkwuxglm.supabase.co/rest/v1/rpc/vz_submit_contract
 var KEY="sb_publishable_GrwrVRDcSpVuhlnagiXD9Q_HIGT53Z3", TOK="60dda9d0622d845f1ce3e77f", REF="VZ-C-2026-002-A1";
 var $=function(i){return document.getElementById(i)};
 var today=new Date(),iso=function(d){return d.toISOString().slice(0,10)};
-$("d1").min=iso(today);$("d2").min=iso(today);
+$("d2").min=iso(today);
 // signature pad
 var c=$("pad"),x=c.getContext("2d"),drawing=false,inked=false,last=null;
 function size(){var r=c.getBoundingClientRect(),k=window.devicePixelRatio||1,data=inked?c.toDataURL():null;c.width=r.width*k;c.height=r.height*k;x.scale(k,k);x.lineWidth=2.4;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#111";if(data){var im=new Image();im.onload=function(){x.drawImage(im,0,0,r.width,r.height)};im.src=data}}
@@ -99,23 +95,22 @@ async function sha(s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder
 function fmt(v){if(!v)return"not given";var p=v.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 $("f").addEventListener("submit",async function(e){
  e.preventDefault();
- var d1=$("d1").value,d2=$("d2").value,nm=$("nm").value.trim(),ref=$("ref").value.trim();
+ var d1=null,d2=$("d2").value,nm=$("nm").value.trim(),ref=null;
  if(!d2) return msg("Please choose the date you will pay the final K500.","err");
  if(d2<iso(today)) return msg("The final payment date cannot be in the past.","err");
- if(!d1) return msg("Please choose the date you will pay this K800.","err");
  if(nm.length<2) return msg("Please type your full name.","err");
  if(!inked) return msg("Please draw your signature in the box.","err");
  if(!$("ok").checked) return msg("Please tick the box to confirm you agree.","err");
  var btn=$("go");btn.disabled=true;msg("Sending...","");
  try{
-  var doc=["t_intro","t_total","t_final"].map(function(i){return $(i).textContent}).join("\n");
+  var doc=["t_intro","t_total","t_tab","t_final"].map(function(i){return $(i).textContent}).join("\n");
   var hash=await sha(doc), png=c.toDataURL("image/png");
   var r=await fetch(URL,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify({p_token:TOK,p_contract_ref:REF,p_document_hash:hash,p_signer_name:nm,p_pay_now_date:d1||null,p_pay_now_reference:ref||null,p_final_date:d2,p_signature_png:png,p_user_agent:navigator.userAgent})});
   var j=await r.json().catch(function(){return{}});
   if(!r.ok||!j.ok){btn.disabled=false;return msg("It could not be sent: "+(j.message||"please check the details and try again")+".","err")}
   var when=new Date(j.signed_at).toLocaleString("en-GB",{timeZone:"Africa/Lusaka"});
   $("f").classList.add("hide");
-  var rows=[["Document",REF+" (Payment Agreement, total K2,100)"],["Signed by",nm],["This K800 to be paid on",fmt(d1)],["Mobile money reference",ref||"not given"],["Final K500 to be paid on",fmt(d2)],["Signed on",when+" (Lusaka time)"],["Receipt number",j.id]];
+  var rows=[["Document",REF+" (Payment Agreement, total K2,100)"],["Signed by",nm],["Second K800","Received on 8 December 2026"],["Final K500 to be paid on",fmt(d2)],["Signed on",when+" (Lusaka time)"],["Receipt number",j.id]];
   $("ct").innerHTML=rows.map(function(r){var a=document.createElement("tr"),b=document.createElement("td"),v=document.createElement("td");b.innerHTML="<b></b>";b.firstChild.textContent=r[0];v.textContent=r[1];a.appendChild(b);a.appendChild(v);return a.outerHTML}).join("");
   $("sigimg").src=png;$("ctail").textContent="Document fingerprint (SHA-256): "+hash+". Vector Zero countersigns after receiving this.";
   $("copy").style.display="block";
